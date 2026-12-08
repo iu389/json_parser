@@ -6,6 +6,7 @@
 // my headers
 #include "Lexer.hpp"
 #include "Token.hpp"
+#include "LexerError.hpp"
 
 Lexer::Lexer(const std::string& json_data) : json {json_data}  
 {}
@@ -81,30 +82,32 @@ Token Lexer::process_string()
 {
     // get string token
     std::string str_token = "";
-
     std::optional<char> c = peek();
 
-    if (c.has_value() && c.value() == '"')
-    {     
-        while( ! end_of_json_string() )
+    if ( ! c.has_value() || c.value() != '"')
+    {
+        throw LexerError{"Missing opening quote for STRING token. ", position};     
+    }
+
+    while( ! end_of_json_string() )
+    {
+        str_token.push_back( c.value() );
+        ++position;   
+        c = peek();
+        if ( c.has_value() && c.value() == '"' )
         {
             str_token.push_back( c.value() );
-            ++position;   
-            c = peek();
-            if ( c.has_value() && c.value() == '"' )
-            {
-                str_token.push_back( c.value() );
-                ++position;
-                break;   
-            }
-        }      
-    }
-    else
+            ++position;
+            break;   
+        }
+    }  
+    // validates string token 
+    // validates closing ' " ' in string token
+    if ( str_token[ str_token.size() - 1 ] != '"' )
     {
-        Token token {TokenType::Error, ""};
-        return token;
+        throw LexerError{"Missing closing quote for STRING token.", position}; 
     }
-    // validate string token
+
     static const std::regex string_token_pattern
         {
             R"("(?:[^"\\\x00-\x1F]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")"
@@ -115,8 +118,7 @@ Token Lexer::process_string()
         Token token {TokenType::String, str_token};
         return token;
     }
-    Token token {TokenType::Error, ""};
-    return token;
+    throw LexerError{"STRING token is invalid.", position};
 }
 
 Token Lexer::process_value(std::optional<char> start_char)
@@ -133,31 +135,30 @@ Token Lexer::process_keyword()
     // accumulate valid keyword tokens
     std::string keyword_token_str = "";
     std::optional<char> curr_char = peek();
-    while ( ! end_of_json_string() && is_keyword_digit(curr_char) )
+    while ( ! end_of_json_string() && ! is_value_boundary(curr_char) )
     {
         keyword_token_str.push_back(curr_char.value());
         ++position;
         curr_char = peek();
     }
     // validate keyword string
-    Token token {TokenType::Error, keyword_token_str};
     if (keyword_token_str == "null")
     {
-        token.type = TokenType::Null;
+        Token token {TokenType::Null, keyword_token_str};
         return token;
 
     }
     if( keyword_token_str == "true")
     {
-        token.type = TokenType::True;
+        Token token {TokenType::True, keyword_token_str};
         return token;
     } 
     if (keyword_token_str == "false")
     {
-        token.type = TokenType::False;
+        Token token {TokenType::False, keyword_token_str};
         return token;
     }
-    return token;
+    throw LexerError{"Invalid KEYWORD Token.", position};
 }
 
 Token Lexer::process_number()
@@ -165,7 +166,7 @@ Token Lexer::process_number()
     // accumulate valid chars from number token
     std::string number = "";
     std::optional<char> curr_char = peek();
-    while ( ! end_of_json_string() && is_number_digit(curr_char) )
+    while ( ! end_of_json_string() && ! is_value_boundary(curr_char) )
     {
         number.push_back(curr_char.value());
         ++position;
@@ -183,8 +184,22 @@ Token Lexer::process_number()
         Token token {TokenType::Number, token.value = number};
         return token;
     }
-    Token token {TokenType::Error, token.value = number};
-    return token;
+    throw LexerError {"Invalid NUMBER token.", position};
+}
+
+bool Lexer::is_value_boundary(std::optional<char> curr_char)
+{   
+    if ( curr_char.has_value() )
+    {
+        char c = curr_char.value();
+        if (c == SPACE || c == TAB || 
+            c == NEWLINE || c == CARRIAGE_RETURN || c == ']' || c == '}' || c == ',')
+            {
+                return true;
+            }
+            return false;
+    }
+    return false;
 }
 
 bool Lexer::is_number_digit(std::optional<char> curr_char)
@@ -240,7 +255,7 @@ void Lexer::skipWhiteSpace()
     }
 }
 
-std::optional<char> Lexer::peek()
+std::optional<char> Lexer::peek() const
 {
     std::optional<char> currChar;
 
@@ -251,7 +266,7 @@ std::optional<char> Lexer::peek()
     return std::nullopt;
 }
 
-bool Lexer::end_of_json_string()
+bool Lexer::end_of_json_string() const
 {
     if (position >= json.size())
     {

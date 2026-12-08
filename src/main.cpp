@@ -7,6 +7,7 @@
 #include "Token.hpp"
 #include "Parser.hpp"
 #include "FileReader.hpp"
+#include "LexerError.hpp"
 
 // main
 int main()
@@ -24,7 +25,17 @@ int main()
     }
 
     Parser parser {json};
-    parser.Parse();
+
+    try
+    {
+        parser.Parse();
+    }
+    catch(const LexerError& lexer_error)
+    {
+        std::cerr << lexer_error.what() << '\n';
+    }
+    
+    
 
     return 0;
 }

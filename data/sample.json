@@ -1,8 +1,5 @@
 {
    "student" : "umar",
-   "age"     : 30,
-   "grades"  : [98,100,98]
-
-
-               
+   "age"     : 3,
+   "is_enrolled" : true             
 }

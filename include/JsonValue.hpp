@@ -2,6 +2,7 @@
 
 // cpp headers
 #include <variant>
+#include <vector>
 #include <string>
 
 // my headers
@@ -9,20 +10,28 @@
 
 class JsonValue
 {
-    public:
-        JsonValue(std::variant<std::string, double, bool, std::nullptr_t> val) 
-            : value {val}
-        {
-            
-        }
 
-        const std::variant<std::string, double, bool, std::nullptr_t>& get_value() const
+    public:
+        using JsonObject = std::map<std::string, JsonValue>;
+        using JsonArray  = std::vector<JsonValue>;
+        using Storage    = std::variant
+                            <
+                                std::nullptr_t, std::string, double, 
+                                bool, JsonObject, JsonArray
+                            >;  
+
+        JsonValue() : value {}
+        {}
+
+        JsonValue(Storage val) 
+            : value {val}
+        {}
+
+        const Storage& get_value() const
         {
             return value;
         }
 
-
     private:
-        std::variant<std::string, double, bool, std::nullptr_t> value;
-
+        Storage value;
 };
