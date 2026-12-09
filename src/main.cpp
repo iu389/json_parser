@@ -8,6 +8,7 @@
 #include "Parser.hpp"
 #include "FileReader.hpp"
 #include "LexerError.hpp"
+#include "ParserError.hpp"
 
 // main
 int main()
@@ -33,9 +34,13 @@ int main()
     catch(const LexerError& lexer_error)
     {
         std::cerr << lexer_error.what() << '\n';
+        return 1;
+    } 
+    catch(const ParserError& parser_error)
+    {
+        
+        std::cerr << parser_error.what() << '\n'; 
+        return 1;
     }
-    
-    
-
     return 0;
 }

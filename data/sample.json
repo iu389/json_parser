@@ -1,5 +1,10 @@
 {
-   "student" : "umar",
-   "age"     : 3,
-   "is_enrolled" : true             
+   "Name"   : "Umar",
+   "Age"    : 36,
+   "Weight" : 220.25,
+   "IsEnrolled" : false,
+   "test_scores" : [89,90,100,[75.5]],
+   "family" : {
+                  "name" : "aceb9"
+              }
 }

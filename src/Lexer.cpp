@@ -2,6 +2,7 @@
 #include <string>
 #include <optional>
 #include <regex>
+#include <iostream>
 
 // my headers
 #include "Lexer.hpp"
@@ -56,6 +57,7 @@ Token Lexer::nextToken()
             break;
         
         case ':':
+            
             token.type = TokenType::Colon;
             token.value = std::string(1, curr_char.value());
              ++position;
@@ -166,12 +168,14 @@ Token Lexer::process_number()
     // accumulate valid chars from number token
     std::string number = "";
     std::optional<char> curr_char = peek();
+    
     while ( ! end_of_json_string() && ! is_value_boundary(curr_char) )
     {
         number.push_back(curr_char.value());
         ++position;
         curr_char = peek();
     }
+
     // validate number token
      static const std::regex json_number_pattern
         {
@@ -181,7 +185,7 @@ Token Lexer::process_number()
     bool valid = std::regex_match(number, json_number_pattern);
     if (valid)
     {
-        Token token {TokenType::Number, token.value = number};
+        Token token {TokenType::Number, number};
         return token;
     }
     throw LexerError {"Invalid NUMBER token.", position};

@@ -43,7 +43,9 @@ JsonValue Parser::parse_value (const Token& value_token)
     switch (value_token.type)
     {
         case TokenType::String:
-            val = value_token.value;
+           
+        val = value_token.value;
+
             break;
         case TokenType::True:
             val = true;
@@ -55,10 +57,19 @@ JsonValue Parser::parse_value (const Token& value_token)
             val = nullptr;
             break;
         case TokenType::Number:
-            val = std::stod(value_token.value);
+            try 
+            {
+                val = std::stod(value_token.value);
+            }
+            catch (std::invalid_argument)
+            {
+                std::cout << "unable to convert string to double"         << "\n";
+                std::cout << "INVALID NUMBER TOKEN:" << value_token.value << "\n";
+            }
             break;
         default:
-            // throw error   
+            throw ParserError( "Invalid VALUE token. Expected STRING, TRUE, FALSE, NULL, or NUMBER.", 
+                               lexer.get_position() ); 
             break;  
     }
     
@@ -71,10 +82,10 @@ JsonValue Parser::parse_object(const Token& start_token)
     // error case
     if ( start_token.type != TokenType::LeftBrace )
     {
-         // throw error
+         throw ParserError( "Expected '{' at the start of json object.", lexer.get_position() ); 
     }   
     
-    Token curr_token = lexer.nextToken();    
+    Token curr_token = lexer.nextToken(); 
 
     if (curr_token.type == TokenType::RightBrace)
     {
@@ -89,18 +100,20 @@ JsonValue Parser::parse_object(const Token& start_token)
 
     while ( ! lexer.end_of_json_string() && curr_token.type != TokenType::RightBrace )
     {
+        
         parse_pair(curr_token, curr_key, curr_value);
+      
         auto [iter, inserted] = obj.emplace(curr_key, curr_value);
         if (! inserted)
         {
-            // throw parser error - duplicate key found
+            throw ParserError( "Parser Error - Duplicate key found in json document: "+curr_key , lexer.get_position() ); 
         }
     }
 
     // final error cases (object wasn't terminated with '}' properly)
     if ( curr_token.type != TokenType::RightBrace )
     {
-        // throw error 
+        throw ParserError( "Parser Error - Expected '}' at the end of JSON object.", lexer.get_position() ); 
     }
     JsonValue::Storage value { obj };
     JsonValue root { value };
@@ -112,7 +125,7 @@ void Parser::parse_pair(Token& token, std::string& key, JsonValue& curr_value)
 {
     if ( token.type != TokenType::String )
     {
-        // throw error 
+        throw ParserError( "Expected STRING token for JSON object key.", lexer.get_position() ); 
     }
 
     key = token.value;
@@ -120,22 +133,24 @@ void Parser::parse_pair(Token& token, std::string& key, JsonValue& curr_value)
     token = lexer.nextToken(); 
     if (token.type != TokenType::Colon)
     {
-        // throw error 
+        throw ParserError( "Parser Error - Expected ':' after JSON key.", lexer.get_position() );  
     }
+
     token = lexer.nextToken();
     
     if (token.type == TokenType::LeftBrace)
     {
         curr_value = parse_object(token);
-        return;
     }
 
-    if (token.type == TokenType::LeftBracket)
+    else if (token.type == TokenType::LeftBracket)
     {
         curr_value = parse_array(token);
-        return;
     }
-    curr_value = parse_value(token);
+    else
+    {
+        curr_value = parse_value(token);
+    }
 
     token = lexer.nextToken();
     if (token.type == TokenType::Comma)
@@ -148,6 +163,7 @@ void Parser::parse_pair(Token& token, std::string& key, JsonValue& curr_value)
         return;
     }
     // throw error
+    throw ParserError( "Expected ',' or '}' after JSON object key-value pair.", lexer.get_position() ); 
 }
 
 
@@ -155,13 +171,14 @@ JsonValue Parser::parse_array (const Token& start_token)
 {
     if (start_token.type != TokenType::LeftBracket)
     {
-        // throw error 
+        throw ParserError( "Expected '[' at the start of JSON Array.", lexer.get_position() ); 
     }
 
     JsonValue curr_array_value {};
     std::vector<JsonValue> json_array_vector {}; 
     
     Token curr_token = lexer.nextToken();
+
     while ( ! lexer.end_of_json_string() && curr_token.type != TokenType::RightBracket )
     {
         // validate curr_token
@@ -177,8 +194,10 @@ JsonValue Parser::parse_array (const Token& start_token)
                 curr_array_value = parse_value(curr_token);
         }
         json_array_vector.push_back( curr_array_value );
-        // get next token and validate it
+        
+        // get next token past the comma and validate it
         curr_token = lexer.nextToken();
+        
         if (curr_token.type == TokenType::Comma)
         {
             curr_token = lexer.nextToken();
@@ -190,9 +209,10 @@ JsonValue Parser::parse_array (const Token& start_token)
         }            
         else
         {
-            // throw error 
+            throw ParserError( "Expected ',' or ']' after Json Array value", lexer.get_position() );
         }
     }
+
     JsonValue::Storage store { json_array_vector };
     JsonValue json_array { store };
     return json_array;
