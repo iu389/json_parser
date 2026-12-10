@@ -20,18 +20,20 @@ class JsonValue
                                 bool, JsonObject, JsonArray
                             >;  
 
-        JsonValue() : value {}
+        JsonValue() : value_{}
         {}
 
         JsonValue(Storage val) 
-            : value {val}
+            : value_ {val}
         {}
 
         const Storage& get_value() const
         {
-            return value;
+            return value_;
         }
 
+       
+
     private:
-        Storage value;
+        Storage value_;
 };

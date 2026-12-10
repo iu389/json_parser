@@ -18,19 +18,17 @@ class Parser
                             std::nullptr_t, std::map<std::string, JsonValue>, 
                             std::string, double, bool
                             >; 
-
+        // public interface
         Parser(const std::string json_data);
+        const JsonValue& getRoot() const;
         JsonValue Parse();
-
-        const Object& get_root() const;
+        void printJson() const;     
         
     private:
         Lexer lexer;
-        Object root;
-
+        JsonValue root_;
         JsonValue parse_value (const Token& value_token);
         JsonValue parse_object(const Token& start_token);
         JsonValue parse_array (const Token& start_token);
-
         void parse_pair(Token& token, std::string& key, JsonValue& curr_value);
 };

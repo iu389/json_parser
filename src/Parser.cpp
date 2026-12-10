@@ -11,8 +11,77 @@
 #include "ParserError.hpp"
 
 Parser::Parser(const std::string json_data) 
-    : lexer {json_data}, root {}
+    : lexer {json_data}, root_ {}
 {}
+
+const JsonValue& Parser::getRoot() const{
+    return root_;
+}
+
+void Parser::printJson() const
+{
+    // test if a .json file was parsed first
+    if ( lexer.end_of_json_string() )
+    {
+        std::cout << "\nNO .json FILE WAS PARSED" << std::endl;
+    }
+
+    const JsonValue::Storage& store = root_.get_value();
+    // if store contains std::map<std::string, JsonValue>
+    if ( std::holds_alternative< std::map<std::string, JsonValue> >(store) )
+    {
+        std::map<std::string, JsonValue> json_object = std::get<std::map<std::string, JsonValue>>(store);
+        if ( json_object.empty() )
+        {
+            std::cout << std::endl << "{}" << std::endl;
+            return;
+        }
+        // print contents of json_object
+        return;
+              
+    }
+    // if store contains std::vector<JsonValues> i.e. a json array
+    if ( std::holds_alternative< std::vector<JsonValue> >(store) )
+    {
+        std::vector<JsonValue> json_array = std::get<std::vector<JsonValue>>(store);
+        // if json array is empty - print "[]"
+        if (json_array.empty())
+        {
+            std::cout << std::endl << "[]" << std::endl;
+            return;
+        }
+        return;
+    }
+    // if store contains std::string
+    if ( std::holds_alternative< std::string >(store) )
+    {
+        std::cout << std::endl << std::get<double>(store) << std::endl;
+        return;
+    }
+    // else if store contains std::double
+    if ( std::holds_alternative< double >(store) )
+    {
+        std::cout << std::endl << std::get<double>(store) << std::endl;
+        return;
+    }
+    // else if store contains std::bool
+    if ( std::holds_alternative< bool >(store) )
+    {
+        bool json_bool = std::get<bool>(store);
+        if (json_bool)
+        {
+            std::cout << "\ntrue" << std::endl;
+            return;
+        }
+        std::cout << "\nfalse" << std::endl;
+        return;
+    }
+    // else store contains std::nullptr_t
+    if ( std::holds_alternative< std::nullptr_t >(store) )
+    {
+        std::cout << "\nnull" << std::endl;
+    }    
+}
 
 JsonValue Parser::Parse()
 {
@@ -31,10 +100,6 @@ JsonValue Parser::Parse()
     return parse_value(token);
 }
 
-const Parser::Object& Parser::get_root() const
-{ 
-    return root; 
-}
 
 JsonValue Parser::parse_value (const Token& value_token)
 {
