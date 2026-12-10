@@ -23,81 +23,139 @@ void Parser::printJson() const
     // test if a .json file was parsed first
     if ( lexer.end_of_json_string() )
     {
-        std::cout << "\nNO .json FILE WAS PARSED" << std::endl;
+        std::cout << "\nNO .json FILE WAS PARSED." << std::endl;
     }
-
-    const JsonValue::Storage& store = root_.get_value();
     // if store contains std::map<std::string, JsonValue>
-    if ( std::holds_alternative< std::map<std::string, JsonValue> >(store) )
+    if ( std::holds_alternative<JsonValue::JsonObject>( root_.get_value() ) )
     {
-        std::map<std::string, JsonValue> json_object = std::get<std::map<std::string, JsonValue>>(store);
-        if ( json_object.empty() )
-        {
-            std::cout << std::endl << "{}" << std::endl;
-            return;
-        }
-        // print contents of json_object
-        return;
-              
+        
+        printObject( root_.get_value() );
+        return;              
     }
     // if store contains std::vector<JsonValues> i.e. a json array
-    if ( std::holds_alternative< std::vector<JsonValue> >(store) )
+    if ( std::holds_alternative<JsonValue::JsonArray>( root_.get_value() ) )
     {
-        std::vector<JsonValue> json_array = std::get<std::vector<JsonValue>>(store);
-        // if json array is empty - print "[]"
-        if (json_array.empty())
-        {
-            std::cout << std::endl << "[]" << std::endl;
-            return;
-        }
+        printArray( root_.get_value() );
         return;
     }
-    // if store contains std::string
-    if ( std::holds_alternative< std::string >(store) )
-    {
-        std::cout << std::endl << std::get<double>(store) << std::endl;
-        return;
-    }
-    // else if store contains std::double
-    if ( std::holds_alternative< double >(store) )
-    {
-        std::cout << std::endl << std::get<double>(store) << std::endl;
-        return;
-    }
-    // else if store contains std::bool
-    if ( std::holds_alternative< bool >(store) )
-    {
-        bool json_bool = std::get<bool>(store);
-        if (json_bool)
-        {
-            std::cout << "\ntrue" << std::endl;
-            return;
-        }
-        std::cout << "\nfalse" << std::endl;
-        return;
-    }
-    // else store contains std::nullptr_t
-    if ( std::holds_alternative< std::nullptr_t >(store) )
-    {
-        std::cout << "\nnull" << std::endl;
-    }    
+    std::cout << "Printing Object" << std::endl;
+    printValue( root_.get_value() );
 }
 
-JsonValue Parser::Parse()
+void Parser::printObject(const JsonValue::Storage& object_store) const
+{
+    // if NOT object
+    if ( ! std::holds_alternative<JsonValue::JsonObject>(object_store) )
+    {
+        std::cout << std::endl << "Argument to printObject(...) is not a valid JSON OBJECT container.";
+        std::cout << std::endl; 
+        return;
+    }
+
+    JsonValue::JsonObject json_object = std::get<JsonValue::JsonObject>(object_store);
+
+    if ( json_object.empty() )
+    {
+        std::cout << "{}" << std::endl;
+        return;
+    }
+
+    std::cout << "{" << std::endl << '\t';
+    for (auto it = json_object.begin(); it != json_object.end(); ++it )
+    {
+        bool isLast = ( std::next(it) == json_object.end() );
+        std::cout << it->first <<  " : ";
+
+        bool isObject = std::holds_alternative<JsonValue::JsonObject> ( it->second.get_value() );
+        bool isArray  = std::holds_alternative<JsonValue::JsonArray>  ( it->second.get_value() );
+        
+        if (isObject)
+        {
+            printObject( it -> second.get_value() );
+        }
+        else if (isArray)
+        {
+            printArray( it -> second.get_value() );
+        }
+        else
+        {
+            printValue( it -> second.get_value() );
+        }
+        
+        if (! isLast)
+        {   
+            std::cout << ",\n\t";       
+        }
+    }
+    std::cout << "\n}" << std::endl << std::endl;
+}
+
+
+void Parser::printArray(const JsonValue::Storage& array_store) const
+{
+    // if NOT array
+    if ( ! std::holds_alternative<JsonValue::JsonArray>(array_store) )
+    {
+        std::cout << std::endl << "Argument to printArray(...) is not a valid JSON ARRAY container.";
+        std::cout << std::endl; 
+        return;
+    }
+
+    JsonValue::JsonArray json_array = std::get<JsonValue::JsonArray>(array_store);
+
+     if ( json_array.empty() )
+    {
+        std::cout << "[]" << std::endl;
+        return;
+    }
+}
+
+
+void Parser::printValue  (const JsonValue::Storage& value_store)  const
+{
+    // if store contains std::string
+    if ( std::holds_alternative<std::string>( value_store ) )
+    {
+        std::cout << std::get<std::string>(value_store) << std::endl;
+        return;
+    }
+    // if store contains std::double
+    if ( std::holds_alternative<double>(value_store) )
+    {
+        std::cout << std::get<double>(value_store) << std::endl;
+        return;
+    }
+    // if store contains std::bool
+    if ( std::holds_alternative<bool>(value_store) )
+    {
+        bool json_bool = std::get<bool>(value_store);
+        if (json_bool)
+        {
+            std::cout << "true" << std::endl;
+            return;
+        }
+        std::cout << "false" << std::endl;
+        return;
+    }
+    // if store contains std::nullptr_t
+    if ( std::holds_alternative<std::nullptr_t>(value_store) )
+    {
+        std::cout << "null" << std::endl;
+    }    
+
+}
+
+void Parser::Parse()
 {
     Token token = lexer.nextToken();
     // if '{':
     if (token.type == TokenType::LeftBrace)
-    {
-        return parse_object(token);
-    }
+        root_ = parse_object(token);
     // if '[':
-    if (token.type == TokenType::LeftBracket)
-    {
-        return parse_array(token);
-    }
-    // if neither '{' nor ']'
-    return parse_value(token);
+    else if (token.type == TokenType::LeftBracket)
+        root_ = parse_array(token);
+    else 
+        root_ =  parse_value(token);
 }
 
 
@@ -154,7 +212,8 @@ JsonValue Parser::parse_object(const Token& start_token)
 
     if (curr_token.type == TokenType::RightBrace)
     {
-        JsonValue root { Parser::Object {} };
+        JsonValue::JsonObject object {};
+        JsonValue root { object };
         return root;
     }
 

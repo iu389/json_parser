@@ -21,14 +21,20 @@ class Parser
         // public interface
         Parser(const std::string json_data);
         const JsonValue& getRoot() const;
-        JsonValue Parse();
+        void Parse();
         void printJson() const;     
         
     private:
         Lexer lexer;
         JsonValue root_;
-        JsonValue parse_value (const Token& value_token);
-        JsonValue parse_object(const Token& start_token);
-        JsonValue parse_array (const Token& start_token);
-        void parse_pair(Token& token, std::string& key, JsonValue& curr_value);
+
+        void printObject (const JsonValue::Storage& object_store) const;
+        void printArray  (const JsonValue::Storage& array_store)  const;
+        void printValue  (const JsonValue::Storage& value_store)  const;
+
+        JsonValue parse_value  (const Token& value_token);
+        JsonValue parse_object (const Token& start_token);
+        JsonValue parse_array  (const Token& start_token);
+
+        void parse_pair (Token& token, std::string& key, JsonValue& curr_value);
 };

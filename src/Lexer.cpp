@@ -22,13 +22,12 @@ Token Lexer::nextToken()
     skipWhiteSpace();
 
     std::optional<char> curr_char = peek();
-
     if ( ! curr_char.has_value() )
     {
         Token token {TokenType::EndOfFile, ""};
         return token;
     }
-
+    
     Token token {}; 
     switch( curr_char.value() )
     {

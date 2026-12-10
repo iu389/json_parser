@@ -42,5 +42,6 @@ int main()
         std::cerr << parser_error.what() << '\n'; 
         return 1;
     }
+    parser.printJson();
     return 0;
 }
